@@ -91,12 +91,13 @@ function btn(bid, sid, wait, on, sec) {
 }
 function pmpTick() {
   var sec = PMP.sec;
-  if (PMP.st === 2) {
+  var on = PMP.st === 2;
+  if (on) {
     sec = PMP.sec - Math.floor((Date.now() - PMP.at) / 1000);
-    if (sec < 0) sec = 0;
+    if (sec <= 0) { sec = 0; on = false; }
   }
-  btn("bm", "sbm", PMP.st === 1 && PMP.r === 0, PMP.st === 2 && PMP.r === 0, sec);
-  btn("bp", "sbp", PMP.st === 1 && PMP.r === 1, PMP.st === 2 && PMP.r === 1, sec);
+  btn("bm", "sbm", PMP.st === 1 && PMP.r === 0, on && PMP.r === 0, sec);
+  btn("bp", "sbp", PMP.st === 1 && PMP.r === 1, on && PMP.r === 1, sec);
 }
 // Shelly serves script endpoints under /script/<id>/<endpoint>, not at the
 // server root. Derive the base from the current page URL: drop the last path
@@ -124,3 +125,24 @@ loadD();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) loadD(); });
 el("bm").addEventListener("click", function () { tap(0); });
 el("bp").addEventListener("click", function () { tap(1); });
+var FSB = el("bf");
+var FSE = document.documentElement;
+function fsActive() { return document.fullscreenElement || document.webkitFullscreenElement; }
+function fsChange() { cset(FSB, "fs" + (fsActive() ? " on" : "")); }
+function fsToggle() {
+  if (fsActive()) {
+    var ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (ex) ex.call(document);
+  } else {
+    var rq = FSE.requestFullscreen || FSE.webkitRequestFullscreen;
+    if (rq) rq.call(FSE);
+  }
+}
+if (document.fullscreenEnabled || FSE.webkitRequestFullscreen) {
+  FSB.addEventListener("click", fsToggle);
+  document.addEventListener("fullscreenchange", fsChange);
+  document.addEventListener("webkitfullscreenchange", fsChange);
+  fsChange();
+} else {
+  FSB.style.display = "none";
+}
