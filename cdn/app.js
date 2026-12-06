@@ -82,7 +82,30 @@ function render() {
   if (WA !== ws) { el("wa").innerHTML = ws; WA = ws; }
   PMP = { st: D.pmpSt, r: D.pmpR, sec: D.pmpSec, at: Date.now() };
   pmpTick();
+  fitTiles();
 }
+// Scale the tile value text so it fills the tile vertically (name stays fixed).
+// Width-capped so "-12.3" never overflows the tile.
+function fitTiles() {
+  var ts = document.getElementsByClassName("t");
+  for (var i = 0; i < ts.length; i++) {
+    var t = ts[i];
+    var nm = t.querySelector(".nm");
+    var tv = t.querySelector(".tv");
+    if (!nm || !tv) continue;
+    var cs = getComputedStyle(t);
+    var avail = t.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) -
+      nm.offsetHeight - 6;
+    if (avail < 12) continue;
+    tv.style.fontSize = avail + "px";
+    var maxW = t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8;
+    var w = tv.scrollWidth;
+    if (w > maxW && w > 0) tv.style.fontSize = Math.floor(avail * maxW / w) + "px";
+  }
+}
+window.addEventListener("resize", fitTiles);
+document.addEventListener("fullscreenchange", fitTiles);
+document.addEventListener("webkitfullscreenchange", fitTiles);
 function btn(bid, sid, wait, on, sec) {
   var b = el(bid);
   var c = "btn" + (bid === "bp" ? " pb" : "") + ((wait || on) ? " off" : "") + (wait ? " wait" : "") + ((on && !wait) ? " on2" : "");
@@ -122,6 +145,7 @@ setInterval(statusTick, 1000);
 setInterval(pmpTick, 1000);
 setInterval(loadD, 10000);
 loadD();
+fitTiles();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) loadD(); });
 el("bm").addEventListener("click", function () { tap(0); });
 el("bp").addEventListener("click", function () { tap(1); });
