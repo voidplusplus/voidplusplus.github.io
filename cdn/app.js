@@ -98,14 +98,22 @@ function pmpTick() {
   btn("bm", "sbm", PMP.st === 1 && PMP.r === 0, PMP.st === 2 && PMP.r === 0, sec);
   btn("bp", "sbp", PMP.st === 1 && PMP.r === 1, PMP.st === 2 && PMP.r === 1, sec);
 }
+// Shelly serves script endpoints under /script/<id>/<endpoint>, not at the
+// server root. Derive the base from the current page URL: drop the last path
+// segment (the endpoint name, e.g. /display) and keep the directory.
+var BASE = (function () {
+  var p = location.pathname.replace(/[?#].*$/, "").replace(/\/+$/, "");
+  var i = p.lastIndexOf("/");
+  return (i <= 0 ? "" : p.substring(0, i)) + "/";
+})();
 function loadD() {
   if (document.hidden) return;
-  fetch("/d", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+  fetch(BASE + "d", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
     D = d; Dat = Date.now(); render(); statusTick();
   }).catch(function () { statusTick(); });
 }
 function tap(r) {
-  fetch("/pmp?r=" + r, { cache: "no-store" }).then(function () { setTimeout(loadD, 400); }).catch(function () {});
+  fetch(BASE + "pmp?r=" + r, { cache: "no-store" }).then(function () { setTimeout(loadD, 400); }).catch(function () {});
 }
 clock();
 setInterval(clock, 1000);
